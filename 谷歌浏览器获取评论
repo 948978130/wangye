@@ -1,0 +1,85 @@
+(async () => {
+  const items = [...document.querySelectorAll('[data-e2e="comment-item"]')];
+  const map = new Map();
+
+  const isMetaLine = (line) => {
+    if (!line) return true;
+
+    const s = line.trim();
+
+    // 跳过省略号/展开
+    if (s === '...' || s === '…' || s === '展开' || s === '收起') return true;
+
+    // 时间/地区
+    if (/分钟前|小时前|天前|月前|刚刚/.test(s)) return true;
+
+    // 操作类
+    if (/^(回复|分享|点赞)$/.test(s)) return true;
+    if (/^\d+\s*回复$/.test(s)) return true;
+
+    // 作者标签
+    if (s === '作者' || s === '作者赞过') return true;
+
+    return false;
+  };
+
+  for (const item of items) {
+    const lines = item.innerText
+      .split('\n')
+      .map(s => s.trim())
+      .filter(Boolean);
+
+    if (lines.length < 2) continue;
+
+    let username = lines[0]
+      .replace(/作者赞过/g, '')
+      .replace(/作者/g, '')
+      .trim();
+
+    if (!username) continue;
+    if (username.includes('保洁组长')) continue;
+
+    let content = '';
+
+    for (let i = 1; i < lines.length; i++) {
+      const line = lines[i]
+        .replace(/作者赞过/g, '')
+        .replace(/作者/g, '')
+        .trim();
+
+      if (isMetaLine(line)) continue;
+
+      content = line;
+      break;
+    }
+
+    // 如果正文还是空，就跳过
+    if (!content) continue;
+
+    if (!map.has(username)) {
+      map.set(username, { username, content });
+    }
+  }
+
+  const result = [...map.values()];
+  window.commentData = result;
+
+  const text = JSON.stringify(result, null, 4);
+  try {
+    await navigator.clipboard.writeText(text);
+    console.log('已复制到剪贴板，共', result.length, '条');
+  } catch {
+    copy(text);
+    console.log('已通过 copy() 复制到剪贴板，共', result.length, '条');
+  }
+
+  console.table(result);
+  return result;
+})();
+
+
+
+
+
+//解锁
+allow pasting

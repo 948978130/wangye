@@ -1,0 +1,1380 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>组长的大本营</title>
+  <style>
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 50% 60%, rgba(40, 70, 140, 0.18) 0%, rgba(8, 12, 24, 0.12) 20%, rgba(0, 0, 0, 0) 45%),
+        radial-gradient(circle at 20% 20%, rgba(80, 120, 255, 0.12) 0%, rgba(0, 0, 0, 0) 35%),
+        radial-gradient(circle at 80% 30%, rgba(160, 80, 255, 0.10) 0%, rgba(0, 0, 0, 0) 30%),
+        radial-gradient(circle at 50% 50%, #06070d 0%, #020308 55%, #000000 100%);
+    }
+
+    body {
+      position: relative;
+      cursor: default;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+
+    canvas {
+      position: absolute;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    #fireworksCanvas {
+      z-index: 0;
+    }
+
+    #space {
+      z-index: 1;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(120, 180, 255, 0.08), transparent 180px);
+      mix-blend-mode: screen;
+    }
+
+    .center-btn {
+      position: absolute;
+      left: 50%;
+      top: 58%;
+      transform: translate(-50%, -50%);
+      z-index: 100;
+      transition: transform 0.18s ease;
+    }
+
+    .center-btn.hidden {
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0.92);
+      pointer-events: none;
+      visibility: hidden;
+    }
+
+    .lottery-btn {
+      position: relative;
+      padding: 18px 48px;
+      font-size: 22px;
+      font-weight: 600;
+      color: #fff;
+      background: linear-gradient(135deg, rgba(80, 120, 255, 0.3), rgba(160, 80, 255, 0.3));
+      border: 2px solid rgba(140, 180, 255, 0.5);
+      border-radius: 50px;
+      cursor: pointer;
+      overflow: hidden;
+      transition: all 0.3s ease;
+      text-shadow: 0 0 10px rgba(140, 180, 255, 0.8);
+      box-shadow:
+        0 0 20px rgba(80, 120, 255, 0.3),
+        inset 0 0 20px rgba(80, 120, 255, 0.1);
+    }
+
+    .lottery-btn:hover {
+      background: linear-gradient(135deg, rgba(80, 120, 255, 0.5), rgba(160, 80, 255, 0.5));
+      border-color: rgba(140, 180, 255, 0.8);
+      transform: scale(1.05);
+      box-shadow:
+        0 0 40px rgba(80, 120, 255, 0.5),
+        inset 0 0 30px rgba(80, 120, 255, 0.2);
+    }
+
+    .lottery-btn:active {
+      transform: scale(0.95);
+      box-shadow:
+        0 0 15px rgba(80, 120, 255, 0.4),
+        inset 0 0 15px rgba(80, 120, 255, 0.15);
+    }
+
+    .lottery-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .lottery-btn .btn-text {
+      position: relative;
+      z-index: 2;
+    }
+
+    .lottery-btn .btn-glow {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 200%;
+      height: 200%;
+      background: radial-gradient(circle, rgba(140, 180, 255, 0.4) 0%, transparent 60%);
+      transform: translate(-50%, -50%);
+      animation: btnPulse 2s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    @keyframes btnPulse {
+      0%, 100% {
+        opacity: 0.5;
+        transform: translate(-50%, -50%) scale(1);
+      }
+      50% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1.1);
+      }
+    }
+
+    .lottery-result {
+      position: absolute;
+      left: 0;
+      width: 100%;
+      top: 11%;
+      transform: none;
+      z-index: 200;
+      opacity: 0;
+      transition: opacity 0.6s ease;
+      pointer-events: none;
+      text-align: center;
+    }
+
+    .lottery-result.show {
+      opacity: 1;
+    }
+
+    .lottery-result .result-text {
+      display: block;
+      font-size: 22px;
+      font-weight: 700;
+      color: #ffd700;
+      letter-spacing: 0.28em;
+      text-shadow:
+        0 0 20px rgba(255, 215, 0, 0.8),
+        0 0 40px rgba(255, 215, 0, 0.5),
+        0 0 60px rgba(255, 215, 0, 0.3);
+      white-space: nowrap;
+      animation: resultPulse 1.6s ease-in-out infinite;
+    }
+
+    .lottery-result .result-time {
+      display: block;
+      margin-top: 12px;
+      text-align: center;
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      color: rgba(255, 244, 196, 0.82);
+      text-shadow: 0 0 14px rgba(255, 215, 0, 0.24);
+      white-space: nowrap;
+    }
+
+    .event-title {
+      position: absolute;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 210;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: rgba(255, 0, 21, 0.92);
+      text-shadow:
+        0 0 12px rgba(255, 255, 255, 0.35),
+        0 0 24px rgba(255, 255, 255, 0.18);
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    .countdown {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 190;
+      width: 100%;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      text-align: center;
+    }
+
+    .countdown.show {
+      opacity: 1;
+    }
+
+    .countdown .count-number {
+      display: block;
+      font-size: 118px;
+      font-weight: 800;
+      line-height: 0.9;
+      color: rgba(173, 223, 255, 0.92);
+      text-shadow:
+        0 0 14px rgba(120, 190, 255, 0.7),
+        0 0 34px rgba(120, 190, 255, 0.45),
+        0 0 74px rgba(120, 190, 255, 0.18);
+      transform: scale(var(--count-scale, 1));
+      transition: transform 0.18s linear;
+    }
+
+    .countdown .count-label {
+      display: block;
+      margin-top: 8px;
+      font-size: 16px;
+      letter-spacing: 0.28em;
+      color: rgba(248, 232, 175, 0.86);
+      text-shadow:
+        0 0 10px rgba(255, 215, 0, 0.36),
+        0 0 24px rgba(255, 215, 0, 0.18);
+    }
+
+    .restart-menu {
+      position: absolute;
+      z-index: 260;
+      min-width: 132px;
+      padding: 8px;
+      border-radius: 16px;
+      background: rgba(10, 16, 30, 0.88);
+      border: 1px solid rgba(140, 180, 255, 0.28);
+      box-shadow:
+        0 10px 30px rgba(0, 0, 0, 0.35),
+        0 0 18px rgba(120, 180, 255, 0.16);
+      backdrop-filter: blur(10px);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(6px) scale(0.98);
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+
+    .restart-menu.show {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0) scale(1);
+    }
+
+    .restart-menu button {
+      width: 100%;
+      border: 0;
+      border-radius: 12px;
+      padding: 10px 12px;
+      background: rgba(98, 148, 255, 0.12);
+      color: rgba(232, 243, 255, 0.94);
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      transition: background 0.18s ease, transform 0.18s ease;
+    }
+
+    .restart-menu button:hover {
+      background: rgba(98, 148, 255, 0.22);
+      transform: translateY(-1px);
+    }
+
+    @keyframes resultPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="fireworksCanvas"></canvas>
+  <canvas id="space"></canvas>
+  <div class="overlay"></div>
+  <div class="event-title" id="eventTitle">保洁组长-小智时钟项目：抽奖活动</div>
+
+  <div class="center-btn" id="centerBtn">
+    <button class="lottery-btn" id="lotteryBtn">
+      <span class="btn-text">抽奖</span>
+      <span class="btn-glow"></span>
+    </button>
+  </div>
+
+  <div class="countdown" id="countdown">
+    <span class="count-number" id="countdownNumber">5</span>
+    <span class="count-label">倒计时结束</span>
+  </div>
+
+  <div class="lottery-result" id="lotteryResult">
+    <div class="result-text"></div>
+    <div class="result-time" id="resultTime"></div>
+  </div>
+
+  <div class="restart-menu" id="restartMenu">
+    <button type="button" id="restartAction">重新开始</button>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('space');
+    const ctx = canvas.getContext('2d');
+    const fireworksCanvas = document.getElementById('fireworksCanvas');
+    const fireworksCtx = fireworksCanvas.getContext('2d');
+    const overlay = document.querySelector('.overlay');
+    const centerBtn = document.getElementById('centerBtn');
+    const lotteryBtn = document.getElementById('lotteryBtn');
+    const countdown = document.getElementById('countdown');
+    const countdownNumber = document.getElementById('countdownNumber');
+    const lotteryResult = document.getElementById('lotteryResult');
+    const resultText = lotteryResult.querySelector('.result-text');
+    const resultTime = document.getElementById('resultTime');
+    const restartMenu = document.getElementById('restartMenu');
+    const restartAction = document.getElementById('restartAction');
+
+    let highlightedName = null;
+    let lotteryWinner = null;
+    let hoveredName = null;
+    let isLotteryRunning = false;
+    let isLotteryFinished = false;
+    let lotteryStartTime = 0;
+    let nextHighlightAt = 0;
+    let fireworksRunning = false;
+    let nextRocketAt = 0;
+    let winnerDockActive = false;
+    let winnerDockTarget = { x: 0, y: 0 };
+    let nameSizeScale = 1;
+    let nameCollisionScale = 1;
+
+    let w = 0;
+    let h = 0;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    const mouse = {
+      x: 0,
+      y: 0,
+      tx: 0,
+      ty: 0,
+      active: false
+    };
+
+    const stars = [];
+    const particles = [];
+    const nameParticles = [];
+    const rockets = [];
+    const bursts = [];
+    const buttonBurstParticles = [];
+
+    const STAR_COUNT = 400;
+    const PARTICLE_COUNT = 90;
+    const LOTTERY_DURATION = 5000;
+    const FIREWORKS_DURATION = 10000;
+    const FIREWORK_COLORS = ['#ff4d6d', '#ff8a00', '#ffd400', '#3ddc97', '#38bdf8', '#7c4dff', '#ff4fd8'];
+    const BUTTON_BURST_COLORS = ['#7dd3fc', '#93c5fd', '#c4b5fd', '#f9a8d4', '#fde68a', '#ffffff'];
+
+    async function loadNames() {
+      try {
+        const res = await fetch('data.json');
+        const data = await res.json();
+        const groupedNames = new Map();
+        for (const item of data) {
+          const username = typeof item?.username === 'string' ? item.username.trim() : '';
+          const content = typeof item?.content === 'string' ? item.content.trim() : '';
+
+          if (!username) continue;
+
+          if (!groupedNames.has(username)) {
+            groupedNames.set(username, {
+              username,
+              contents: []
+            });
+          }
+
+          if (content) {
+            groupedNames.get(username).contents.push(content);
+          }
+        }
+
+        const names = Array.from(groupedNames.values());
+        const shuffled = [...names].sort(() => Math.random() - 0.5);
+        const densityBase = Math.max(shuffled.length, 36);
+
+        nameSizeScale = clamp(Math.sqrt(42 / densityBase), 0.52, 1.12);
+        nameCollisionScale = clamp(Math.sqrt(54 / densityBase), 0.58, 1);
+
+        nameParticles.length = 0;
+        for (const item of shuffled) {
+          nameParticles.push(createNameParticle(item));
+        }
+      } catch (error) {
+        console.error('加载名字失败:', error);
+      }
+    }
+
+    function createNameParticle(item) {
+      return {
+        name: item.username,
+        contents: item.contents || [],
+        activeComment: '',
+        commentHue: rand(0, 360),
+        x: Math.random() * w,
+        y: Math.random() * h,
+        vx: rand(-0.45, 0.45),
+        vy: rand(-0.35, 0.35),
+        phase: Math.random() * Math.PI * 2,
+        blinkSpeed: rand(0.008, 0.025),
+        baseAlpha: rand(0.4, 0.8),
+        size: rand(17, 23) * nameSizeScale,
+        hue: rand(200, 260),
+        glowSize: rand(2, 4),
+        depth: rand(0.3, 1.0),
+        driftSeed: Math.random() * Math.PI * 2,
+        driftSpeed: rand(0.003, 0.009),
+        commentAlpha: 0,
+        hoverScale: 0,
+        idleCommentBoost: 0
+      };
+    }
+
+    function resize() {
+      w = window.innerWidth;
+      h = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      fireworksCanvas.width = w * dpr;
+      fireworksCanvas.height = h * dpr;
+      canvas.style.width = w + 'px';
+      canvas.style.height = h + 'px';
+      fireworksCanvas.style.width = w + 'px';
+      fireworksCanvas.style.height = h + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      fireworksCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      initScene();
+      clampNamePositions();
+    }
+
+    function rand(min, max) {
+      return Math.random() * (max - min) + min;
+    }
+
+    function clamp(value, min, max) {
+      return Math.min(max, Math.max(min, value));
+    }
+
+    function formatCurrentTimestamp() {
+      const now = new Date();
+      const pad = (value) => String(value).padStart(2, '0');
+      return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} `
+        + `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+    }
+
+    function drawRoundedRect(context, x, y, width, height, radius) {
+      const r = Math.min(radius, width * 0.5, height * 0.5);
+      context.beginPath();
+      context.moveTo(x + r, y);
+      context.arcTo(x + width, y, x + width, y + height, r);
+      context.arcTo(x + width, y + height, x, y + height, r);
+      context.arcTo(x, y + height, x, y, r);
+      context.arcTo(x, y, x + width, y, r);
+      context.closePath();
+    }
+
+    function initScene() {
+      stars.length = 0;
+      particles.length = 0;
+
+      for (let i = 0; i < STAR_COUNT; i++) {
+        const hue = Math.random() < 0.3 ? rand(0, 60) : rand(180, 300);
+        stars.push({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          r: Math.random() * 1.4 + 0.2,
+          a: Math.random() * 0.6 + 0.2,
+          tw: Math.random() * Math.PI * 2,
+          speed: Math.random() * 0.015 + 0.003,
+          hue
+        });
+      }
+
+      for (let i = 0; i < PARTICLE_COUNT; i++) {
+        particles.push({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          vx: rand(-0.12, 0.12),
+          vy: rand(-0.12, 0.12),
+          r: rand(1.2, 3.8),
+          hue: rand(190, 260),
+          alpha: rand(0.18, 0.85),
+          depth: rand(0.2, 1.0)
+        });
+      }
+    }
+
+    function clampNamePositions() {
+      for (const np of nameParticles) {
+        np.x = Math.min(w - 40, Math.max(40, np.x || Math.random() * w));
+        np.y = Math.min(h - 40, Math.max(40, np.y || Math.random() * h));
+        np.vx = Math.max(-0.7, Math.min(0.7, np.vx || rand(-0.45, 0.45)));
+        np.vy = Math.max(-0.55, Math.min(0.55, np.vy || rand(-0.35, 0.35)));
+      }
+    }
+
+    function getResultAnchor() {
+      return {
+        x: w * 0.5,
+        y: 232
+      };
+    }
+
+    function createButtonBurst() {
+      const rect = lotteryBtn.getBoundingClientRect();
+      const centerX = rect.left + rect.width * 0.5;
+      const centerY = rect.top + rect.height * 0.5;
+      const spread = Math.max(rect.width, rect.height) * 1.8;
+      const spawnCount = Math.round(90 + rect.width * 0.32);
+
+      for (let i = 0; i < spawnCount; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const edgeBias = Math.pow(Math.random(), 0.72);
+        const speed = spread * (0.05 + edgeBias * 0.08);
+        const startX = centerX + rand(-rect.width * 0.42, rect.width * 0.42);
+        const startY = centerY + rand(-rect.height * 0.35, rect.height * 0.35);
+        const size = rand(2.4, 7.4);
+        const life = rand(820, 1320);
+
+        buttonBurstParticles.push({
+          x: startX,
+          y: startY,
+          vx: Math.cos(angle) * speed + rand(-0.55, 0.55),
+          vy: Math.sin(angle) * speed + rand(-0.48, 0.48),
+          drag: rand(0.955, 0.972),
+          life,
+          maxLife: life,
+          size,
+          spin: rand(-0.2, 0.2),
+          rotation: Math.random() * Math.PI * 2,
+          alpha: rand(0.72, 1),
+          color: BUTTON_BURST_COLORS[Math.floor(Math.random() * BUTTON_BURST_COLORS.length)]
+        });
+      }
+
+      const ringCount = 18;
+      for (let i = 0; i < ringCount; i++) {
+        const angle = (Math.PI * 2 * i) / ringCount + rand(-0.08, 0.08);
+        const speed = spread * rand(0.09, 0.135);
+        const life = rand(680, 980);
+
+        buttonBurstParticles.push({
+          x: centerX,
+          y: centerY,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          drag: 0.966,
+          life,
+          maxLife: life,
+          size: rand(5.5, 9.5),
+          spin: rand(-0.08, 0.08),
+          rotation: angle,
+          alpha: 0.95,
+          color: '#ffffff',
+          streak: true
+        });
+      }
+    }
+
+    function updateButtonBurst(deltaMs) {
+      for (let i = buttonBurstParticles.length - 1; i >= 0; i--) {
+        const particle = buttonBurstParticles[i];
+        particle.life -= deltaMs;
+
+        if (particle.life <= 0) {
+          buttonBurstParticles.splice(i, 1);
+          continue;
+        }
+
+        particle.x += particle.vx * deltaMs * 0.016;
+        particle.y += particle.vy * deltaMs * 0.016;
+        particle.vx *= particle.drag;
+        particle.vy *= particle.drag;
+        particle.vy += particle.streak ? 0.006 : 0.012;
+        particle.rotation += particle.spin;
+      }
+    }
+
+    function updateCountdown(now) {
+      if (!isLotteryRunning) {
+        countdown.classList.remove('show');
+        return;
+      }
+
+      const elapsed = Math.max(0, now - lotteryStartTime);
+      const remaining = Math.max(0, LOTTERY_DURATION - elapsed);
+      const seconds = Math.max(1, Math.ceil(remaining / 1000));
+      const secondProgress = 1 - ((remaining % 1000) / 1000 || 1);
+      const scale = 1.22 - secondProgress * 0.36;
+
+      countdown.classList.add('show');
+      countdown.style.setProperty('--count-scale', scale.toFixed(3));
+      countdownNumber.textContent = String(seconds);
+    }
+
+    function getNameHitBox(np) {
+      const scale = np === lotteryWinner
+        ? 1.95
+        : np === highlightedName
+          ? 1.75
+          : 1 + Math.sin(np.phase * 0.5) * 0.3 + np.hoverScale * 0.72;
+      const textWidth = np.name.length * np.size * scale * 0.9;
+      const textHeight = np.size * scale;
+      return {
+        left: np.x - textWidth * 0.5 - 8,
+        right: np.x + textWidth * 0.5 + 8,
+        top: np.y - textHeight * 0.5 - 8,
+        bottom: np.y + textHeight * 0.5 + 8
+      };
+    }
+
+    function findNameAt(clientX, clientY) {
+      for (let i = nameParticles.length - 1; i >= 0; i--) {
+        const np = nameParticles[i];
+        const box = getNameHitBox(np);
+        if (clientX >= box.left && clientX <= box.right && clientY >= box.top && clientY <= box.bottom) {
+          return np;
+        }
+      }
+      return null;
+    }
+
+    function pickRandomName(exclude) {
+      if (nameParticles.length === 0) return null;
+      if (nameParticles.length === 1) return nameParticles[0];
+
+      let next = exclude;
+      while (next === exclude) {
+        next = nameParticles[Math.floor(Math.random() * nameParticles.length)];
+      }
+      return next;
+    }
+
+    function hideRestartMenu() {
+      restartMenu.classList.remove('show');
+    }
+
+    function showRestartMenu(clientX, clientY) {
+      const menuWidth = 148;
+      const menuHeight = 56;
+      restartMenu.style.left = `${Math.min(clientX, w - menuWidth - 12)}px`;
+      restartMenu.style.top = `${Math.min(clientY, h - menuHeight - 12)}px`;
+      restartMenu.classList.add('show');
+    }
+
+    function resetLotteryState() {
+      if (!isLotteryFinished) return;
+      isLotteryFinished = false;
+      winnerDockActive = false;
+      highlightedName = null;
+      hoveredName = null;
+      lotteryWinner = null;
+      fireworksRunning = false;
+      rockets.length = 0;
+      bursts.length = 0;
+      buttonBurstParticles.length = 0;
+      fireworksCtx.clearRect(0, 0, w, h);
+      lotteryResult.classList.remove('show');
+      resultTime.textContent = '';
+      countdown.classList.remove('show');
+      lotteryBtn.disabled = false;
+      centerBtn.classList.remove('hidden');
+      hideRestartMenu();
+    }
+
+    function updateLottery(now) {
+      if (!isLotteryRunning) return;
+
+      const elapsed = now - lotteryStartTime;
+      const progress = Math.min(elapsed / LOTTERY_DURATION, 1);
+      const eased = Math.pow(progress, 2.1);
+      const interval = 55 + eased * 360;
+
+      if (now >= nextHighlightAt) {
+        highlightedName = pickRandomName(highlightedName);
+        nextHighlightAt = now + interval;
+      }
+
+      if (progress >= 1) {
+        finishLottery(highlightedName || pickRandomName(null));
+      }
+    }
+
+    function startLottery() {
+      if (isLotteryRunning || nameParticles.length === 0) return;
+
+      hideRestartMenu();
+      createButtonBurst();
+      isLotteryFinished = false;
+      isLotteryRunning = true;
+      lotteryWinner = null;
+      hoveredName = null;
+      winnerDockActive = false;
+      highlightedName = pickRandomName(null);
+      lotteryStartTime = performance.now();
+      nextHighlightAt = lotteryStartTime + 60;
+
+      lotteryBtn.disabled = true;
+      centerBtn.classList.add('hidden');
+      countdown.classList.add('show');
+      lotteryResult.classList.remove('show');
+      resultText.textContent = '中奖者';
+      resultTime.textContent = '';
+
+      clearFireworks();
+    }
+
+    function finishLottery(finalWinner) {
+      isLotteryRunning = false;
+      isLotteryFinished = true;
+      lotteryWinner = finalWinner;
+      highlightedName = lotteryWinner;
+      countdown.classList.remove('show');
+
+      winnerDockActive = true;
+      winnerDockTarget = getResultAnchor();
+      lotteryResult.classList.add('show');
+      resultTime.textContent = formatCurrentTimestamp();
+
+      startFireworks();
+    }
+
+    function startFireworks() {
+      fireworksRunning = true;
+      nextRocketAt = performance.now();
+      launchRocketWave();
+
+      window.setTimeout(() => {
+        fireworksRunning = false;
+        rockets.length = 0;
+        bursts.length = 0;
+        fireworksCtx.clearRect(0, 0, w, h);
+      }, FIREWORKS_DURATION);
+    }
+
+    function clearFireworks() {
+      rockets.length = 0;
+      bursts.length = 0;
+      fireworksRunning = false;
+      fireworksCtx.clearRect(0, 0, w, h);
+    }
+
+    function launchRocketWave() {
+      if (!fireworksRunning) return;
+
+      const count = Math.random() < 0.7 ? 1 : 2;
+      for (let i = 0; i < count; i++) {
+        const aimWinner = lotteryWinner && Math.random() < 0.38;
+        const target = getFireworkTarget(aimWinner);
+        const originX = w * 0.5 + rand(-18, 18);
+        const originY = h + rand(24, 70);
+        const burstScale = aimWinner ? rand(0.95, 1.45) : rand(0.82, 1.18);
+        rockets.push({
+          x: originX,
+          y: originY,
+          startX: originX,
+          startY: originY,
+          targetX: target.x,
+          targetY: target.y,
+          progress: 0,
+          speed: rand(0.015, 0.024),
+          color: FIREWORK_COLORS[Math.floor(Math.random() * FIREWORK_COLORS.length)],
+          radius: rand(2, 3.5),
+          aimWinner,
+          burstScale
+        });
+      }
+    }
+
+    function getFireworkTarget(aimWinner) {
+      const launchAngle = -Math.PI / 2 + rand(-Math.PI / 9, Math.PI / 9);
+      const launchDistance = rand(h * 0.36, h * 0.7);
+      const fallbackTarget = {
+        x: w * 0.5 + Math.cos(launchAngle) * launchDistance,
+        y: h + Math.sin(launchAngle) * launchDistance
+      };
+
+      if (aimWinner && lotteryWinner) {
+        return {
+          x: lotteryWinner.x + rand(-18, 18),
+          y: lotteryWinner.y + rand(-14, 14)
+        };
+      }
+
+      return {
+        x: Math.min(w * 0.88, Math.max(w * 0.12, fallbackTarget.x)),
+        y: Math.min(h * 0.8, Math.max(h * 0.16, fallbackTarget.y))
+      };
+    }
+
+    function spawnBurst(x, y, color, aimWinner, burstScale) {
+      const count = Math.round((aimWinner ? 22 : 14) * burstScale);
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + rand(-0.08, 0.08);
+        const speed = rand(1.8, aimWinner ? 5.4 : 4.8) * burstScale;
+        bursts.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - rand(0.2, 1.6),
+          life: 1,
+          decay: rand(0.012, 0.02),
+          color,
+          size: rand(0.85, 1.7) * Math.sqrt(burstScale)
+        });
+      }
+    }
+
+    function updateFireworks(now) {
+      fireworksCtx.clearRect(0, 0, w, h);
+
+      if (fireworksRunning && now >= nextRocketAt) {
+        launchRocketWave();
+        nextRocketAt = now + rand(420, 620);
+      }
+
+      for (let i = rockets.length - 1; i >= 0; i--) {
+        const rocket = rockets[i];
+        rocket.progress += rocket.speed;
+
+        if (rocket.progress >= 1) {
+          spawnBurst(rocket.targetX, rocket.targetY, rocket.color, rocket.aimWinner, rocket.burstScale);
+          rockets.splice(i, 1);
+          continue;
+        }
+
+        rocket.x = rocket.startX + (rocket.targetX - rocket.startX) * rocket.progress;
+        rocket.y = rocket.startY + (rocket.targetY - rocket.startY) * rocket.progress;
+        const dx = rocket.targetX - rocket.startX;
+        const dy = rocket.targetY - rocket.startY;
+        const angle = Math.atan2(dy, dx);
+        const tailX = rocket.x - Math.cos(angle) * 42;
+        const tailY = rocket.y - Math.sin(angle) * 42;
+        const trail = fireworksCtx.createLinearGradient(rocket.x, rocket.y, tailX, tailY);
+        trail.addColorStop(0, hexToRgba(rocket.color, 0.95));
+        trail.addColorStop(1, hexToRgba(rocket.color, 0));
+        fireworksCtx.strokeStyle = trail;
+        fireworksCtx.lineWidth = rocket.radius;
+        fireworksCtx.beginPath();
+        fireworksCtx.moveTo(rocket.x, rocket.y);
+        fireworksCtx.lineTo(tailX, tailY);
+        fireworksCtx.stroke();
+
+        fireworksCtx.save();
+        fireworksCtx.translate(rocket.x, rocket.y);
+        fireworksCtx.rotate(angle + Math.PI / 2);
+        fireworksCtx.fillStyle = rocket.color;
+        fireworksCtx.shadowColor = rocket.color;
+        fireworksCtx.shadowBlur = 16;
+        fireworksCtx.beginPath();
+        fireworksCtx.moveTo(0, -rocket.radius * 2.8);
+        fireworksCtx.lineTo(rocket.radius * 1.35, rocket.radius * 1.6);
+        fireworksCtx.lineTo(0, rocket.radius * 0.8);
+        fireworksCtx.lineTo(-rocket.radius * 1.35, rocket.radius * 1.6);
+        fireworksCtx.closePath();
+        fireworksCtx.fill();
+        fireworksCtx.shadowBlur = 0;
+        fireworksCtx.restore();
+      }
+
+      for (let i = bursts.length - 1; i >= 0; i--) {
+        const burst = bursts[i];
+        burst.x += burst.vx;
+        burst.y += burst.vy;
+        burst.vy += 0.015;
+        burst.vx *= 0.992;
+        burst.life -= burst.decay;
+
+        if (burst.life <= 0) {
+          bursts.splice(i, 1);
+          continue;
+        }
+
+        fireworksCtx.beginPath();
+        fireworksCtx.fillStyle = hexToRgba(burst.color, burst.life);
+        fireworksCtx.shadowColor = burst.color;
+        fireworksCtx.shadowBlur = 14;
+        fireworksCtx.arc(burst.x, burst.y, burst.size * burst.life, 0, Math.PI * 2);
+        fireworksCtx.fill();
+        fireworksCtx.shadowBlur = 0;
+      }
+    }
+
+    function hexToRgba(hex, alpha) {
+      const value = hex.replace('#', '');
+      const bigint = parseInt(value, 16);
+      const r = (bigint >> 16) & 255;
+      const g = (bigint >> 8) & 255;
+      const b = bigint & 255;
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    function resolveNameCollisions() {
+      for (let i = 0; i < nameParticles.length; i++) {
+        for (let j = i + 1; j < nameParticles.length; j++) {
+          const a = nameParticles[i];
+          const b = nameParticles[j];
+          if (a === lotteryWinner || b === lotteryWinner) continue;
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const dist = Math.hypot(dx, dy) || 0.001;
+          const aRadius = Math.max(34, a.name.length * a.size * 0.28 * nameCollisionScale);
+          const bRadius = Math.max(34, b.name.length * b.size * 0.28 * nameCollisionScale);
+          const minDist = aRadius + bRadius;
+
+          if (dist >= minDist) continue;
+
+          const overlap = minDist - dist;
+          const nx = dx / dist;
+          const ny = dy / dist;
+          const pushX = nx * overlap * 0.5;
+          const pushY = ny * overlap * 0.5;
+
+          a.x -= pushX;
+          a.y -= pushY;
+          b.x += pushX;
+          b.y += pushY;
+
+          a.vx -= nx * 0.035;
+          a.vy -= ny * 0.035;
+          b.vx += nx * 0.035;
+          b.vy += ny * 0.035;
+        }
+      }
+    }
+
+    function drawNameParticles() {
+      const buttonRect = !centerBtn.classList.contains('hidden')
+        ? centerBtn.getBoundingClientRect()
+        : null;
+
+      for (const np of nameParticles) {
+        np.phase += np.blinkSpeed;
+        np.driftSeed += np.driftSpeed;
+        const isHovered = hoveredName === np && !isLotteryRunning && !winnerDockActive && !isLotteryFinished;
+        np.hoverScale += ((isHovered ? 1 : 0) - np.hoverScale) * 0.14;
+        np.idleCommentBoost *= 0.986;
+
+        if (!isHovered && !isLotteryRunning && !winnerDockActive && !isLotteryFinished && np.commentAlpha < 0.05 && np.contents.length > 0 && Math.random() < 0.0009) {
+          np.idleCommentBoost = rand(0.75, 1);
+          np.activeComment = np.contents[Math.floor(Math.random() * np.contents.length)];
+          np.commentHue = rand(0, 360);
+        }
+
+        let alpha = np.baseAlpha + Math.sin(np.phase) * 0.3;
+        alpha = Math.max(0.05, Math.min(1, alpha));
+
+        const pulseSize = 1 + Math.sin(np.phase * 0.5) * 0.3;
+        const driftFactor = 1 - np.hoverScale;
+
+        np.vx += Math.cos(np.driftSeed) * 0.0045 * np.depth * driftFactor;
+        np.vy += Math.sin(np.driftSeed * 1.17) * 0.0038 * np.depth * driftFactor;
+
+        if (isHovered) {
+          np.vx *= 0.72;
+          np.vy *= 0.72;
+          if (Math.abs(np.vx) < 0.01) np.vx = 0;
+          if (Math.abs(np.vy) < 0.01) np.vy = 0;
+        }
+
+        if (winnerDockActive && np === lotteryWinner) {
+          const dockDx = winnerDockTarget.x - np.x;
+          const dockDy = winnerDockTarget.y - np.y;
+          np.vx += dockDx * 0.006;
+          np.vy += dockDy * 0.006;
+        }
+
+        np.vx = Math.max(-1.2, Math.min(1.2, np.vx));
+        np.vy = Math.max(-1.0, Math.min(1.0, np.vy));
+
+        np.x += np.vx * (0.65 + np.depth * 0.6) * (isHovered ? 0.1 : 1);
+        np.y += np.vy * (0.65 + np.depth * 0.6) * (isHovered ? 0.1 : 1);
+
+        np.vx *= 0.992;
+        np.vy *= 0.992;
+
+        const textWidth = np.name.length * np.size * 0.9;
+        const horizontalPadding = Math.max(48, textWidth * 0.5 + 20);
+        const verticalPadding = 34;
+
+        if (np.x < horizontalPadding) {
+          np.x = horizontalPadding;
+          np.vx = Math.abs(np.vx) + 0.04;
+        } else if (np.x > w - horizontalPadding) {
+          np.x = w - horizontalPadding;
+          np.vx = -Math.abs(np.vx) - 0.04;
+        }
+
+        if (np.y < verticalPadding) {
+          np.y = verticalPadding;
+          np.vy = Math.abs(np.vy) + 0.04;
+        } else if (np.y > h - verticalPadding) {
+          np.y = h - verticalPadding;
+          np.vy = -Math.abs(np.vy) - 0.04;
+        }
+
+        if (buttonRect) {
+          const buttonPaddingX = textWidth * 0.5 + 16;
+          const buttonPaddingY = np.size * 0.75 + 14;
+          const left = buttonRect.left - buttonPaddingX;
+          const right = buttonRect.right + buttonPaddingX;
+          const top = buttonRect.top - buttonPaddingY;
+          const bottom = buttonRect.bottom + buttonPaddingY;
+
+          if (np.x > left && np.x < right && np.y > top && np.y < bottom) {
+            const distances = {
+              left: Math.abs(np.x - left),
+              right: Math.abs(right - np.x),
+              top: Math.abs(np.y - top),
+              bottom: Math.abs(bottom - np.y)
+            };
+            const nearestSide = Object.keys(distances).reduce((nearest, side) =>
+              distances[side] < distances[nearest] ? side : nearest
+            , 'left');
+
+            if (nearestSide === 'left') {
+              np.x = left;
+              np.vx = -Math.abs(np.vx) - 0.06;
+            } else if (nearestSide === 'right') {
+              np.x = right;
+              np.vx = Math.abs(np.vx) + 0.06;
+            } else if (nearestSide === 'top') {
+              np.y = top;
+              np.vy = -Math.abs(np.vy) - 0.06;
+            } else {
+              np.y = bottom;
+              np.vy = Math.abs(np.vy) + 0.06;
+            }
+          }
+        }
+
+        if (winnerDockActive && np === lotteryWinner) {
+          np.x += (winnerDockTarget.x - np.x) * 0.06;
+          np.y += (winnerDockTarget.y - np.y) * 0.06;
+          np.vx *= 0.82;
+          np.vy *= 0.82;
+        }
+      }
+
+      resolveNameCollisions();
+
+      for (const np of nameParticles) {
+        const pulseSize = 1 + Math.sin(np.phase * 0.5) * 0.3;
+        const glowRadius = np.size * np.glowSize * pulseSize;
+        let alpha = np.baseAlpha + Math.sin(np.phase) * 0.3;
+        alpha = Math.max(0.05, Math.min(1, alpha));
+
+        const glow = ctx.createRadialGradient(np.x, np.y, 0, np.x, np.y, glowRadius);
+        glow.addColorStop(0, `hsla(${np.hue}, 90%, 75%, ${alpha * 0.4})`);
+        glow.addColorStop(0.5, `hsla(${np.hue}, 80%, 65%, ${alpha * 0.15})`);
+        glow.addColorStop(1, 'hsla(220, 80%, 60%, 0)');
+
+        ctx.beginPath();
+        ctx.fillStyle = glow;
+        ctx.arc(np.x, np.y, glowRadius, 0, Math.PI * 2);
+        ctx.fill();
+
+        let textAlpha = alpha;
+        let textSize = np.size * (pulseSize + np.hoverScale * 0.72 + np.commentAlpha * 0.16);
+        let textHue = np.hue;
+        const isExpanded = np === highlightedName || np === lotteryWinner;
+        const shouldShowComment = !isLotteryRunning && !winnerDockActive && !isLotteryFinished && (np.hoverScale > 0.2 || np.idleCommentBoost > 0.08);
+
+        if (isExpanded) {
+          textAlpha = 1;
+          textSize = np.size * (np === lotteryWinner ? 1.95 : 1.75);
+          textHue = np === lotteryWinner ? 48 : np.hue;
+          ctx.shadowColor = np === lotteryWinner ? 'rgba(255, 215, 0, 1)' : `hsla(${np.hue}, 100%, 80%, 1)`;
+          ctx.shadowBlur = np === lotteryWinner ? 32 : 24;
+        } else {
+          ctx.shadowColor = `hsla(${np.hue}, 100%, 80%, ${alpha * 0.8})`;
+          ctx.shadowBlur = 8 * np.depth;
+        }
+
+        ctx.fillStyle = `hsla(${textHue}, 85%, 80%, ${textAlpha})`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = `${textSize}px "PingFang SC", "Microsoft YaHei", sans-serif`;
+        ctx.fillText(np.name, np.x, np.y);
+        ctx.shadowBlur = 0;
+
+        if (np.contents.length > 0) {
+          const targetCommentAlpha = shouldShowComment ? 1 : 0;
+          if (np.hoverScale > 0.2 && np.commentAlpha < 0.08) {
+            np.activeComment = np.contents[Math.floor(Math.random() * np.contents.length)];
+            np.commentHue = rand(0, 360);
+          }
+          np.commentAlpha += (targetCommentAlpha - np.commentAlpha) * (shouldShowComment ? 0.12 : 0.06);
+          np.commentAlpha = clamp(np.commentAlpha, 0, 1);
+
+          if (np.commentAlpha > 0.03 && np.activeComment) {
+            const bubbleFontSize = Math.max(12, Math.round(np.size * 0.88));
+            const maxBubbleWidth = Math.min(w * 0.28, 280);
+            const bubbleText = np.activeComment.length > 20 ? `${np.activeComment.slice(0, 20)}...` : np.activeComment;
+            ctx.font = `${bubbleFontSize}px "PingFang SC", "Microsoft YaHei", sans-serif`;
+            const measuredWidth = Math.min(maxBubbleWidth, ctx.measureText(bubbleText).width);
+            const bubbleWidth = measuredWidth + 24;
+            const bubbleHeight = bubbleFontSize + 18;
+            const bubbleX = clamp(np.x - bubbleWidth * 0.5, 18, w - bubbleWidth - 18);
+            const bubbleY = np.y - textSize * 0.85 - bubbleHeight - 16;
+            const bubbleRadius = 14;
+
+            ctx.fillStyle = `rgba(14, 18, 34, ${0.7 * np.commentAlpha})`;
+            ctx.strokeStyle = `rgba(177, 216, 255, ${0.45 * np.commentAlpha})`;
+            ctx.lineWidth = 1.2;
+            drawRoundedRect(ctx, bubbleX, bubbleY, bubbleWidth, bubbleHeight, bubbleRadius);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(np.x - 10, bubbleY + bubbleHeight - 2);
+            ctx.lineTo(np.x + 2, bubbleY + bubbleHeight - 2);
+            ctx.lineTo(np.x - 4, bubbleY + bubbleHeight + 12);
+            ctx.closePath();
+            ctx.fillStyle = `rgba(14, 18, 34, ${0.68 * np.commentAlpha})`;
+            ctx.fill();
+
+            ctx.fillStyle = `hsla(${np.commentHue}, 96%, 78%, ${0.96 * np.commentAlpha})`;
+            ctx.shadowColor = `hsla(${np.commentHue}, 100%, 72%, ${0.65 * np.commentAlpha})`;
+            ctx.shadowBlur = 10;
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.font = `${bubbleFontSize}px "PingFang SC", "Microsoft YaHei", sans-serif`;
+            ctx.fillText(bubbleText, bubbleX + 12, bubbleY + bubbleHeight * 0.5);
+            ctx.shadowBlur = 0;
+          }
+
+          if (!shouldShowComment && np.commentAlpha < 0.04) {
+            np.activeComment = '';
+          }
+        }
+
+        if (alpha > 0.6) {
+          ctx.beginPath();
+          ctx.fillStyle = `hsla(${np.hue}, 100%, 90%, ${(alpha - 0.6) * 0.5})`;
+          ctx.arc(np.x, np.y, 2 * np.depth, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    function drawBackgroundGlow() {
+      const gx = w * 0.5 + (mouse.x - w * 0.5) * 0.015;
+      const gy = h * 0.52 + (mouse.y - h * 0.52) * 0.015;
+
+      const grad = ctx.createRadialGradient(gx, gy, 0, gx, gy, Math.min(w, h) * 0.38);
+      grad.addColorStop(0, 'rgba(70,120,255,0.14)');
+      grad.addColorStop(0.35, 'rgba(40,80,180,0.07)');
+      grad.addColorStop(0.7, 'rgba(10,20,50,0.02)');
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    function drawStars() {
+      for (const s of stars) {
+        s.tw += s.speed;
+
+        const randomTwinkle = (Math.random() - 0.5) * 0.25;
+        const alpha = s.a + Math.sin(s.tw) * 0.3 + randomTwinkle;
+        const glow = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r * 4);
+        glow.addColorStop(0, `hsla(${s.hue}, 100%, 90%, ${alpha})`);
+        glow.addColorStop(0.4, `hsla(${s.hue}, 90%, 70%, ${alpha * 0.3})`);
+        glow.addColorStop(1, `hsla(${s.hue}, 80%, 50%, 0)`);
+
+        ctx.beginPath();
+        ctx.fillStyle = glow;
+        ctx.arc(s.x, s.y, s.r * 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.fillStyle = `hsla(${s.hue}, 100%, 95%, ${alpha})`;
+        ctx.arc(s.x, s.y, s.r * 0.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function drawParticles() {
+      const influenceRadius = 140;
+
+      for (const p of particles) {
+        p.vx += rand(-0.003, 0.003);
+        p.vy += rand(-0.003, 0.003);
+        p.vx = Math.max(-0.25, Math.min(0.25, p.vx));
+        p.vy = Math.max(-0.25, Math.min(0.25, p.vy));
+
+        const dx = mouse.x - p.x;
+        const dy = mouse.y - p.y;
+        const dist = Math.hypot(dx, dy);
+
+        if (mouse.active && dist < influenceRadius) {
+          const force = (1 - dist / influenceRadius) * 0.08 * p.depth;
+          p.vx -= dx * force * 0.01;
+          p.vy -= dy * force * 0.01;
+        }
+
+        p.x += p.vx * (0.6 + p.depth);
+        p.y += p.vy * (0.6 + p.depth);
+        p.vx *= 0.992;
+        p.vy *= 0.992;
+
+        const pMargin = 30;
+        if (p.x < pMargin) p.vx += 0.006;
+        if (p.x > w - pMargin) p.vx -= 0.006;
+        if (p.y < pMargin) p.vy += 0.006;
+        if (p.y > h - pMargin) p.vy -= 0.006;
+
+        const glow = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 5);
+        glow.addColorStop(0, `hsla(${p.hue}, 100%, 78%, ${p.alpha})`);
+        glow.addColorStop(0.35, `hsla(${p.hue}, 100%, 68%, ${p.alpha * 0.35})`);
+        glow.addColorStop(1, `hsla(${p.hue}, 100%, 60%, 0)`);
+
+        ctx.beginPath();
+        ctx.fillStyle = glow;
+        ctx.arc(p.x, p.y, p.r * 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.fillStyle = `hsla(${p.hue}, 100%, 82%, ${Math.min(1, p.alpha + 0.1)})`;
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function drawButtonBurst() {
+      for (const particle of buttonBurstParticles) {
+        const progress = 1 - particle.life / particle.maxLife;
+        const fade = Math.pow(1 - progress, 1.55) * particle.alpha;
+        const radius = particle.size * (1 + progress * 0.75);
+        const glowRadius = radius * (particle.streak ? 4.4 : 3.2);
+
+        const glow = ctx.createRadialGradient(particle.x, particle.y, 0, particle.x, particle.y, glowRadius);
+        glow.addColorStop(0, hexToRgba(particle.color, fade * 0.85));
+        glow.addColorStop(0.4, hexToRgba(particle.color, fade * 0.28));
+        glow.addColorStop(1, hexToRgba(particle.color, 0));
+
+        ctx.beginPath();
+        ctx.fillStyle = glow;
+        ctx.arc(particle.x, particle.y, glowRadius, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.save();
+        ctx.translate(particle.x, particle.y);
+        ctx.rotate(particle.rotation);
+        ctx.fillStyle = hexToRgba(particle.color, fade);
+
+        if (particle.streak) {
+          drawRoundedRect(ctx, -radius * 1.4, -radius * 0.32, radius * 2.8, radius * 0.64, radius * 0.32);
+        } else {
+          drawRoundedRect(ctx, -radius * 0.7, -radius * 0.7, radius * 1.4, radius * 1.4, radius * 0.42);
+        }
+
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function drawConnections() {
+      const maxDist = 130;
+
+      for (let i = 0; i < particles.length; i++) {
+        for (let j = i + 1; j < particles.length; j++) {
+          const a = particles[i];
+          const b = particles[j];
+          const dx = a.x - b.x;
+          const dy = a.y - b.y;
+          const dist = Math.hypot(dx, dy);
+
+          if (dist < maxDist) {
+            const alpha = (1 - dist / maxDist) * 0.14 * ((a.depth + b.depth) / 2);
+            ctx.strokeStyle = `rgba(140, 180, 255, ${alpha})`;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x, b.y);
+            ctx.stroke();
+          }
+        }
+      }
+    }
+
+    let lastFrameAt = 0;
+
+    function animate(now = 0) {
+      const deltaMs = lastFrameAt ? Math.min(now - lastFrameAt, 34) : 16;
+      lastFrameAt = now;
+
+      mouse.x += (mouse.tx - mouse.x) * 0.08;
+      mouse.y += (mouse.ty - mouse.y) * 0.08;
+
+      updateLottery(now);
+      updateCountdown(now);
+      updateFireworks(now);
+      updateButtonBurst(deltaMs);
+
+      ctx.clearRect(0, 0, w, h);
+      drawBackgroundGlow();
+      drawStars();
+      drawConnections();
+      drawParticles();
+      drawNameParticles();
+      drawButtonBurst();
+
+      requestAnimationFrame(animate);
+    }
+
+    window.addEventListener('mousemove', (event) => {
+      mouse.tx = event.clientX;
+      mouse.ty = event.clientY;
+      mouse.active = true;
+      hoveredName = (!isLotteryRunning && !winnerDockActive && !isLotteryFinished)
+        ? findNameAt(event.clientX, event.clientY)
+        : null;
+
+      overlay.style.setProperty('--mx', `${(event.clientX / w) * 100}%`);
+      overlay.style.setProperty('--my', `${(event.clientY / h) * 100}%`);
+    });
+
+    window.addEventListener('mouseleave', () => {
+      mouse.active = false;
+      hoveredName = null;
+      mouse.tx = w * 0.5;
+      mouse.ty = h * 0.5;
+    });
+
+    window.addEventListener('click', (event) => {
+      if (!restartMenu.contains(event.target)) {
+        hideRestartMenu();
+      }
+    });
+
+    window.addEventListener('dblclick', (event) => {
+      if (event.button !== 0) return;
+      if (isLotteryFinished) {
+        resetLotteryState();
+      }
+    });
+
+    window.addEventListener('contextmenu', (event) => {
+      if (!isLotteryFinished) return;
+      event.preventDefault();
+      showRestartMenu(event.clientX, event.clientY);
+    });
+
+    window.addEventListener('resize', resize);
+    lotteryBtn.addEventListener('click', startLottery);
+    restartAction.addEventListener('click', resetLotteryState);
+
+    loadNames();
+    resize();
+    mouse.x = mouse.tx = w * 0.5;
+    mouse.y = mouse.ty = h * 0.5;
+    animate();
+  </script>
+</body>
+</html>
